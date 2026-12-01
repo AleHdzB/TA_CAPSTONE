@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -std=c++17 -Wall -Wextra -pthread -Isrc -I.
+CXXFLAGS = -std=c++17 -Wall -Wextra -pthread -Iinclude -Isrc -I.
 
 .PHONY: all clean
 

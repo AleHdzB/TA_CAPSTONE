@@ -26,4 +26,8 @@ public:
              << "] " << message << '\n';
         std::cout << line.str() << std::flush;
     }
+
+    static void info(const std::string& message)  { log("INFO", message); }
+    static void warn(const std::string& message)  { log("WARN", message); }
+    static void error(const std::string& message) { log("ERROR", message); }
 };
