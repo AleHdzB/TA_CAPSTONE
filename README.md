@@ -34,7 +34,7 @@ python3 public/test_gateway.py --gateway-cmd './gateway {listen} {authorizer}'
 
 ---
 
-## Written Conceptual Questions
+## Questions
 
 ### 1. Why a single `recv()` call might only return a portion of an ISO 8583 message.
 
