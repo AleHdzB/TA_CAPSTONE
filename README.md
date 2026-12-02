@@ -1,4 +1,4 @@
-# ISO 8583 Parser 
+# ISO 8583 Parser - C++17
 
 ## GitHub Repository
 
