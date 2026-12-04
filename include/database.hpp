@@ -55,6 +55,7 @@ public:
     // sqlite3_bind_parameter_index(); reject unknown names.
     void bind(std::string_view name, std::int64_t value);
     void bind(std::string_view name, std::string_view value);
+    void bind_null(std::string_view name);
 
     bool step(); // true = SQLITE_ROW; false = SQLITE_DONE; otherwise throw
     std::int64_t column_int64(int column) const;
