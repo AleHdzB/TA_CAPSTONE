@@ -6,12 +6,11 @@
 
 ## 1. Repository Setup & Branch Selection
 
-Clone the repository and switch to the Day 5 branch:
+Clone the Day 5 branch directly:
 
 ```bash
-git clone https://github.com/AleHdzB/TA_CAPSTONE.git
+git clone --branch w10d5codec --single-branch https://github.com/AleHdzB/TA_CAPSTONE.git
 cd TA_CAPSTONE
-git checkout w10d5codec
 ```
 
 ## 2. Building the Project & Running Tests
