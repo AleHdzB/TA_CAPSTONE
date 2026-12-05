@@ -1,0 +1,39 @@
+Start testing: Dec 05 06:29 UTC
+----------------------------------------------------------
+9/15 Testing: proxy_tcp_integration
+9/15 Test: proxy_tcp_integration
+Command: "/usr/local/bin/python3" "/workspace/TA_CAPSTONE/tests/test_gateway_integration.py" "--gateway" "/workspace/TA_CAPSTONE/build/gateway"
+Directory: /workspace/TA_CAPSTONE/build
+"proxy_tcp_integration" start time: Dec 05 06:29 UTC
+Output:
+----------------------------------------------------------
+PASS persistent framed messages + fragmented TCP + malformed sign-on forwarded
+PASS five simultaneous sessions, 15 complete request/response exchanges
+PASS real gateway parsed valid traffic and diagnosed malformed heartbeat
+<end of output>
+Test time =   0.71 sec
+----------------------------------------------------------
+Test Passed.
+"proxy_tcp_integration" end time: Dec 05 06:29 UTC
+"proxy_tcp_integration" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/15 Testing: persistence_network
+13/15 Test: persistence_network
+Command: "/usr/local/bin/python3" "/workspace/TA_CAPSTONE/tests/public/test_persistence.py" "--gateway" "/workspace/TA_CAPSTONE/build/gateway" "--case" "network"
+Directory: /workspace/TA_CAPSTONE/build
+"persistence_network" start time: Dec 05 06:29 UTC
+Output:
+----------------------------------------------------------
+DATABASE_READY path=/tmp/day04-pub-7th2owz7/transactions.sqlite wal=wal rows=0
+PASS network
+PUBLIC: 1/1 scenarios passed
+<end of output>
+Test time =   0.69 sec
+----------------------------------------------------------
+Test Passed.
+"persistence_network" end time: Dec 05 06:29 UTC
+"persistence_network" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 05 06:29 UTC

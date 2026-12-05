@@ -1,0 +1,16 @@
+parser_complete 4 0.00181772
+composer_complete 4 0.000538746
+sqlite_connection 4 0.000818618
+sqlite_bound 4 0.00137533
+sqlite_rollback 4 0.000907931
+sqlite_commit 4 0.000884132
+sqlite_moves 4 0.0011794
+sqlite_reject_tail 4 0.00121999
+proxy_tcp_integration 4 0.176945
+persistence_authorized 4 0.142875
+persistence_declined 4 0.145254
+persistence_pending 4 0.108591
+persistence_network 4 0.173358
+persistence_reversal 4 0.105701
+persistence_parallel 4 0.127393
+---
