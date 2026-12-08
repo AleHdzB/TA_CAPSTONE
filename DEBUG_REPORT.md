@@ -1,9 +1,15 @@
 # Week 11 — Day 1: Debugging Report
 
-**Author:** Alejandro Hernandez (AleHdzB)
-**Project:** ISO 8583 payment gateway (C++17, CMake, SQLite)
-**Branch:** `w11d1debugging`
-**Repository:** https://github.com/AleHdzB/TA_CAPSTONE/tree/w11d1debugging
+## Repository
+
+```bash
+git clone https://github.com/AleHdzB/TA_CAPSTONE.git
+cd TA_CAPSTONE
+git switch w11d1debugging
+```
+
+The `w11d1debugging` branch contains the corrected source and this report.
+(`git checkout w11d1debugging` is an equivalent alternative to `git switch`.)
 
 ## 1. Initial observable symptom
 
