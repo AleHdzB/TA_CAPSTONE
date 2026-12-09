@@ -8,6 +8,7 @@
 
 #include "logger.hpp"
 #include "iso8583_parser.hpp"
+#include "rb01_expiration.hpp"
 #include <stdexcept>
 #include <string>
 #include <algorithm>
@@ -50,6 +51,12 @@ std::string transaction_date(const std::string& mmdd) {
 std::string right_trim(std::string v) {
     while(!v.empty() && v.back()==' ')v.pop_back();
     return v;
+}
+int utc_receipt_year() {
+    const auto t=std::time(nullptr);
+    std::tm tm{};
+    gmtime_r(&t,&tm);
+    return tm.tm_year+1900;
 }
 }
 void Session::record_transaction(const ParsedMessage& msg, const char* direction) {
@@ -265,7 +272,7 @@ std::string decision(const ParsedMessage& request, Database* db) {
 }
 ParsedMessage make_decline(const ParsedMessage& request, const std::string& code) {
     ParsedMessage response{};
-    response.mti=request.mti=="0100" ? "0110" : "0210";
+    response.mti=rb01::response_mti(request.mti);
     for(int de : {11,13,37,41}) {
         if(request.present[de]) {
             response.present[de]=true;
@@ -292,6 +299,27 @@ void Session::start() {
             catch(const ParseError& e) {
                 log(std::string("Malformed ISO payload, session closed: ")+e.what());
                 break;
+            }
+            // RB-01: locally reject in-scope requests with DE14. This runs
+            // before any upstream connection so rejected requests are never
+            // forwarded to the authorizer.
+            const auto rb01_decision=rb01::evaluate(request,utc_receipt_year());
+            if(rb01_decision.outcome==rb01::Outcome::format_error ||
+               rb01_decision.outcome==rb01::Outcome::expired) {
+                const auto response=make_decline(request,rb01_decision.code);
+                std::string output=framed(parser.compose(response));
+                try {
+                    record_transaction(request,"request");
+                    record_transaction(response,"response");
+                } catch(const std::exception& e) {
+                    log(std::string("RB-01 persistence error: ")+e.what());
+                }
+                if(!write_exact(client_.native_handle(),output,client_timeout))break;
+                auto ms=std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::steady_clock::now()-started).count();
+                log("local decline RB-01 MTI="+request.mti+" code="+rb01_decision.code+
+                    " elapsed_ms="+std::to_string(ms));
+                continue;
             }
             bool local=(request.mti=="0100" || request.mti=="0200");
             std::string reason=local ? decision(request,database_.get()) : "";
