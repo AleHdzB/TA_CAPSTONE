@@ -10,7 +10,7 @@ cd TA_CAPSTONE
 git switch w11d2network
 ```
 
-The `w11d2network` branch contains the supplied Day 2 project, the corrected gateway source and `REPORT.md`. Use Linux or WSL2, synthetic lab data only, and a debug build so GDB can step through the source.
+The `w11d2network` branch contains the supplied Day 2 project and the corrected gateway source. Use Linux or WSL2, synthetic lab data only, and a debug build so GDB can step through the source.
 
 ## Assignment
 
@@ -117,4 +117,4 @@ The defect was in `gateway/src/session.cpp`: `prepare_upstream_frame()` removed 
 +    return encode_frame(body,body.size());
 ```
 
-After rebuilding with the normal timeout, both public checks pass (`PASS direct authorizer exchange`, `PASS gateway-mediated exchange`), `ctest` passes 1/1, and locally declined transactions still receive their own response. Full reproduction steps, GDB/`ss`/`strace` evidence, interpretation and outputs are in [`REPORT.md`](REPORT.md). Submit the corrected archive together with the renamed assignment document.
+After rebuilding with the normal timeout, both public checks pass (`PASS direct authorizer exchange`, `PASS gateway-mediated exchange`), `ctest` passes 1/1, and locally declined transactions still receive their own response. The reproduction steps, GDB/`ss`/`strace` evidence, interpretation and outputs are documented in the filled assignment document. Submit the corrected archive together with that document.
