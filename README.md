@@ -12,6 +12,15 @@ git switch w11d2network
 
 All commands below were run inside the course container in `/workspace/TA_CAPSTONE`. Only synthetic laboratory messages are used; no real payment data appears in this report.
 
+The base container does not include the diagnostic tools used later, so install `iproute2` (for `ss`) and `strace` as part of replication:
+
+```bash
+apt-get update
+apt-get install -y strace iproute2
+```
+
+Inside this container the commands run as root; on a normal Linux system, prefix them with `sudo`.
+
 ## Environment and build
 
 ```bash
