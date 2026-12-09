@@ -236,7 +236,7 @@ std::string framed(const std::string& payload) {
 }
 std::string prepare_upstream_frame(const std::string& message) {
     const std::string_view body(message.data()+2,message.size()-2);
-    return encode_frame(body,message.size());
+    return encode_frame(body,body.size());
 }
 bool digits(const std::string& s) {
     return !s.empty() && std::all_of(s.begin(),s.end(),[](unsigned char c){return c>='0' && c<='9';});
