@@ -1,6 +1,6 @@
 # Week 11 — Day 2: Network Troubleshooting
 
-**Repository:** https://github.com/AleHdzB/TA_CAPSTONE/tree/w11d2network
+**Repository:** https://github.com/AleHdzB/TA_CAPSTONE
 
 ## Replication: clone the repository and select the branch
 
