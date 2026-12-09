@@ -10,111 +10,204 @@ cd TA_CAPSTONE
 git switch w11d2network
 ```
 
-The `w11d2network` branch contains the supplied Day 2 project and the corrected gateway source. Use Linux or WSL2, synthetic lab data only, and a debug build so GDB can step through the source.
+All commands below were run inside the course container in `/workspace/TA_CAPSTONE`. Only synthetic laboratory messages are used; no real payment data appears in this report.
 
-## Assignment
+## Environment and build
 
-Download `W11D2_Assignment_YourName.docx` and the project ZIP `W11D2_Gateway_Project.zip`. Read the `README.md` inside the ZIP for the setup and run commands. Write the Part I answers in the document, rename it with your name, and submit it together with the corrected project archive.
-
-**Total: 100 points.** Answer all five questions and complete the practical task.
-
-### Part I: Theoretical questions (50 points)
-
-1. **TCP connections (10 points).** A client successfully establishes a TCP connection to a remote server but never receives a response to its request. Does the successful connection prove that the remote application is functioning correctly? Explain your answer and identify three possible causes of this behavior.
-
-2. **Socket inspection (10 points).** Consider the simplified output from `ss -tnp` below. Explain what `ESTAB`, `Recv-Q` and `Send-Q` represent. What might explain the presence of 4096 bytes in the receive queue?
-
-   ```text
-   State  Recv-Q  Send-Q  Local Address     Peer Address
-   ESTAB  4096    0       127.0.0.1:5000    127.0.0.1:42130
-   ```
-
-3. **System call tracing (10 points).** A process appears to be unresponsive. Running `strace` reveals that one of its threads remains blocked inside a `poll()` system call. What does this observation tell you about the thread's execution? Is it sufficient evidence to conclude that the application contains a defect? Justify your answer.
-
-4. **Encrypted communication (10 points).** Two payment systems communicate over TLS. A TCP connection is successfully established, but the TLS handshake fails. Explain why a successful TCP connection does not guarantee successful TLS communication. Identify three possible causes of a TLS handshake failure and describe how you would investigate them.
-
-5. **Investigation methodology (10 points).** A distributed application consists of three independent services. Users report intermittent transaction failures, but all three processes remain running. Describe a systematic investigation strategy to isolate the failing component. Explain how you would use application logs, timestamps, socket inspection and controlled experiments to support your conclusions.
-
-### Part II: Incident report — Gateway communication failure (50 points)
-
-A regression has been reported in the payment gateway. Requests sent directly to the authorizer are processed successfully. When the same valid requests are routed through the gateway, the client does not receive the expected response.
-
-**Reported observations.** All processes are running; TCP connections are established; direct communication works; requests requiring authorizer communication fail through the gateway; locally rejected transactions still receive a response; the gateway remains operational after the failure.
-
-**Requirements.**
-
-- Build and execute the supplied gateway project.
-- Reproduce the failure using the course simulator. Compare direct and gateway-mediated requests.
-- Investigate using the diagnostic tools presented in the lecture and collect evidence.
-- Identify and explain the root cause.
-- Correct the defect without modifying the client or authorizer.
-- Verify successful forwarding and check that existing functionality has not regressed.
-
-**Deliverables.** Submit an archive containing the corrected C++17 gateway and a `REPORT.md` with reproduction steps, diagnostic commands and relevant output, interpretation of evidence, root cause, correction and validation results. Do not include sensitive payment data in the report.
-
-For interactive inspection, you may set `ISO8583_UPSTREAM_TIMEOUT_MS=30000`. Restore the normal timeout for final validation. Increasing the timeout is not a correction.
-
-| Practical assessment | Points |
-|---|---:|
-| Failure reproduction | 5 |
-| Diagnostic evidence | 10 |
-| Root cause analysis | 10 |
-| Correct implementation | 15 |
-| Regression validation | 10 |
-| **Total practical** | **50** |
-
-| Assignment total | Points |
-|---|---:|
-| Part I: Theory (five questions) | 50 |
-| Part II: Practical task | 50 |
-| **Total** | **100** |
-
-## Setup
-
-Install CMake, a C++17 compiler, Boost headers, SQLite development headers, Python 3, GDB, `strace` and `iproute2`. From the project root, prepare the environment:
-
-```sh
+```bash
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r simulator/requirements.txt
 cmake -S gateway -B gateway/build -DCMAKE_BUILD_TYPE=Debug
 cmake --build gateway/build -j2
-ctest --test-dir gateway/build --output-on-failure
 python gateway/tools/init_database.py --db gateway/lab.sqlite
 ```
 
-## Run the simulator and gateway
+The parser test was healthy before any change, so the fault was not in ISO 8583 decoding:
 
-Terminal 1 — authorizer, from the project root with the virtual environment active:
-
-```sh
-python simulator/server.py --host 127.0.0.1 --port 8583 --spec simulator/specs/nibss-v1.16.json --rules simulator/rules/nibss-rules.json --framing binary-2 --timeout 300
+```text
+ctest --test-dir gateway/build --output-on-failure
+    Start 1: parser_complete
+1/1 Test #1: parser_complete ..................   Passed    0.01 sec
+100% tests passed, 0 tests failed out of 1
 ```
 
-Terminal 2 — gateway:
+## Reproduction steps
 
-```sh
-ISO8583_DB_PATH="$PWD/gateway/lab.sqlite" ISO8583_UPSTREAM_TIMEOUT_MS=30000 gateway/build/gateway 127.0.0.1:8584 127.0.0.1:8583
+Three terminals are needed: authorizer on 8583, gateway on 8584, and a client.
+
+**Terminal 1 — authorizer:**
+
+```bash
+python simulator/server.py --host 127.0.0.1 --port 8583 \
+  --spec simulator/specs/nibss-v1.16.json --rules simulator/rules/nibss-rules.json \
+  --framing binary-2 --timeout 300
 ```
 
-Terminal 3 — client, with the virtual environment active:
+**Terminal 2 — gateway, with the longer timeout used only for inspection:**
 
-```sh
-python simulator/client.py --host 127.0.0.1 --port 8583 --spec simulator/specs/nibss-v1.16.json --rules simulator/client-rules/network-sign-on.json --framing binary-2 --timeout 40
-python simulator/client.py --host 127.0.0.1 --port 8584 --spec simulator/specs/nibss-v1.16.json --rules simulator/client-rules/network-sign-on.json --framing binary-2 --timeout 40
+```bash
+ISO8583_DB_PATH="$PWD/gateway/lab.sqlite" ISO8583_UPSTREAM_TIMEOUT_MS=30000 \
+  gateway/build/gateway 127.0.0.1:8584 127.0.0.1:8583
 ```
 
-The first command provides the direct baseline. Use the second to reproduce the incident. For final validation, restore the normal upstream timeout by omitting the override. Do not change the simulator to repair the gateway.
+**Terminal 3 — direct baseline, then the same request through the gateway:**
 
-Public checks: `python tests/test_public.py gateway/build/gateway` runs the direct and gateway-mediated network management paths against the supplied simulator. The mediated check is expected to fail before repair. Parser tests are independent of the incident.
+```bash
+python simulator/client.py --host 127.0.0.1 --port 8583 \
+  --spec simulator/specs/nibss-v1.16.json --rules simulator/client-rules/network-sign-on.json \
+  --framing binary-2 --timeout 10
+python simulator/client.py --host 127.0.0.1 --port 8584 \
+  --spec simulator/specs/nibss-v1.16.json --rules simulator/client-rules/network-sign-on.json \
+  --framing binary-2 --timeout 8
+```
 
-## Correction and validation
+Direct request result:
 
-The defect was in `gateway/src/session.cpp`: `prepare_upstream_frame()` removed the two-byte TCP header but passed the length of the original frame to `encode_frame()`, so the authorizer waited for two bytes that never arrived. The fix uses the payload length:
+```text
+[CLIENT RECEIVED LEG 2]
+  "t": "0810",
+  "39": "00",
+[FLOW COMPLETE after leg 2]
+```
+
+Gateway-mediated request result:
+
+```text
+[CLIENT SENT LEG 1]  wire length : 60 bytes
+  "t": "0800"
+[CLIENT TIMEOUT after 8.0s]
+```
+
+The same difference appears in the supplied public check, which sends a network sign-on directly and then through the gateway:
+
+```bash
+python tests/test_public.py gateway/build/gateway
+```
+
+```text
+PASS direct authorizer exchange
+[gateway] Upstream response timed out or disconnected
+ConnectionError: connection closed before the complete frame arrived
+```
+
+Increasing `ISO8583_UPSTREAM_TIMEOUT_MS` only made the client wait longer; it did not change the outcome. It was reset to the default for final validation.
+
+## Diagnostic commands and relevant output
+
+### Socket inspection
+
+While the mediated request was pending, both TCP sessions were established:
+
+```text
+$ ss -tnp | grep -E "8583|8584"
+ESTAB      0      0          127.0.0.1:49928    127.0.0.1:8583  users:(("gateway",pid=227388,fd=13))
+ESTAB      0      0          127.0.0.1:8583     127.0.0.1:49928 users:(("python",pid=227378,fd=4))
+```
+
+### Thread state
+
+`strace` could not attach in this container because `ptrace` was denied, so I read the thread states from `/proc`:
+
+```text
+$ ps -L -p 227693 -o pid,tid,stat,wchan:30
+    PID     TID STAT WCHAN
+ 227693  227693 Sl   inet_csk_accept
+ 227693  227697 Sl   poll_schedule_timeout.constprop.0
+```
+
+The main accept loop was idle and the worker handling this client was sleeping in `poll()`, waiting for a reply that never arrived.
+
+### GDB
+
+I launched the gateway under GDB and set breakpoints on the frame-building helper and the upstream read:
+
+```gdb
+gdb --args gateway/build/gateway 127.0.0.1:8584 127.0.0.1:8583
+break session.cpp:239
+break session.cpp:227
+break session.cpp:331
+run
+```
+
+While the client waited, the debugger stopped on these lines:
+
+```text
+Thread 2 "gateway" hit Breakpoint 1, ...::prepare_upstream_frame (...) at session.cpp:239
+239	    return encode_frame(body,message.size());
+
+$1 = 62        # message.size()
+$2 = 60        # body.size()
+
+Thread 2 "gateway" hit Breakpoint 2, ...::encode_frame (payload=..., n=62) at session.cpp:227
+
+$3 = 62        # n
+$4 = 60        # payload.size()
+
+Thread 2 "gateway" hit Breakpoint 3, ...::Session::start (...) at session.cpp:331
+
+#0  payment_gateway::Session::start (...) at session.cpp:331
+#1  payment_gateway::serve_client (...) at session.cpp:412
+```
+
+## Interpretation of evidence
+
+The established sockets rule out a connection failure. The worker blocked in `poll()` shows the gateway is waiting for an authorizer response, and the backtrace places that wait at the upstream `read_frame()` call. The decisive detail is in the GDB values: the full client frame is 62 bytes, but the payload after removing the two-byte TCP header is 60 bytes. `encode_frame()` is nevertheless called with a declared length of 62. The authorizer therefore waits for two bytes that are never sent, so it cannot compose a response. Direct requests work because the client frames them correctly; locally declined transactions work because they are never forwarded.
+
+## Root cause
+
+`prepare_upstream_frame()` in `gateway/src/session.cpp` stripped the two-byte length header from the incoming frame, then passed `message.size()` — the size of the **original** frame, including those two bytes — to `encode_frame()`:
+
+```cpp
+std::string prepare_upstream_frame(const std::string& message) {
+    const std::string_view body(message.data()+2,message.size()-2);
+    return encode_frame(body,message.size());   // length 2 bytes too large
+}
+```
+
+The header announced 62 payload bytes while only 60 were written. This is a framing defect in the gateway, not a network, simulator or client problem.
+
+## Correction
+
+The only change is to pass the length of the payload actually being framed:
 
 ```diff
 -    return encode_frame(body,message.size());
 +    return encode_frame(body,body.size());
 ```
 
-After rebuilding with the normal timeout, both public checks pass (`PASS direct authorizer exchange`, `PASS gateway-mediated exchange`), `ctest` passes 1/1, and locally declined transactions still receive their own response. The reproduction steps, GDB/`ss`/`strace` evidence, interpretation and outputs are documented in the filled assignment document. Submit the corrected archive together with that document.
+No client, simulator, schema or timeout constant was modified.
+
+## Validation results
+
+With the normal timeout restored:
+
+```text
+$ python tests/test_public.py gateway/build/gateway
+PASS direct authorizer exchange
+[gateway] forwarded MTI=0800 elapsed_ms=2
+PASS gateway-mediated exchange
+
+$ ctest --test-dir gateway/build --output-on-failure
+1/1 Test #1: parser_complete ..................   Passed    0.01 sec
+100% tests passed, 0 tests failed out of 1
+```
+
+Manual mediated sign-on and a locally declined authorization both complete:
+
+```text
+[CLIENT RECEIVED LEG 2]
+  "t": "0810",
+  "39": "00",
+[FLOW COMPLETE after leg 2]
+
+[CLIENT RECEIVED LEG 2]
+  "t": "0110",
+  "39": "14",
+[FLOW COMPLETE after leg 2]
+
+[gateway] forwarded MTI=0800 elapsed_ms=33
+[gateway] local decline MTI=0100 code=14 elapsed_ms=19
+```
+
+Both original behaviours are preserved: forwarded authorizations receive a response, and locally rejected transactions still decline on their own. All message values shown are synthetic course lab data.
